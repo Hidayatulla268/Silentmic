@@ -62,17 +62,37 @@ async function request<T>(
   });
 
   if (!res.ok) {
+    const contentType = res.headers.get('content-type') ?? '';
     let payload: { error?: string; message?: string; details?: Record<string, unknown> } = {};
-    try {
-      payload = await res.json();
-    } catch {
-      // non-JSON response
+    if (contentType.includes('application/json')) {
+      try {
+        payload = await res.json();
+      } catch {
+        // invalid JSON
+      }
+    } else {
+      const text = await res.text().catch(() => '');
+      if (text.trim().startsWith('<')) {
+        payload = {
+          error: 'API_ROUTING_ERROR',
+          message: `Backend returned HTML (${res.status}) instead of JSON. Check server deployment or API URL.`,
+        };
+      }
     }
     throw new ApiError(
       res.status,
       payload.error ?? 'REQUEST_FAILED',
       payload.message ?? `Request failed (${res.status})`,
       payload.details,
+    );
+  }
+
+  const okContentType = res.headers.get('content-type') ?? '';
+  if (!okContentType.includes('application/json')) {
+    throw new ApiError(
+      502,
+      'API_ROUTING_ERROR',
+      'API route returned HTML instead of JSON. Ensure the server service is deployed.',
     );
   }
 

@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { Pool } from 'pg';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { env } from '../config/env.js';
+import { INITIAL_SCHEMA_SQL } from './initialSql.js';
 import * as schema from './schema.js';
 
 const isLocalDatabase = /@(localhost|127\.0\.0\.1|postgres)(:|\/)/i.test(env.DATABASE_URL);
@@ -48,7 +49,7 @@ export async function runMigrations(): Promise<void> {
   }
 
   if (!sqlContent) {
-    throw new Error('Could not locate drizzle/0000_initial.sql migration file');
+    sqlContent = INITIAL_SCHEMA_SQL;
   }
 
   await pool.query(sqlContent);

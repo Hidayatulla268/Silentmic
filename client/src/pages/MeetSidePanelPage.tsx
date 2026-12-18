@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
   Activity,
@@ -71,7 +71,9 @@ export function MeetSidePanelPage() {
   const [polls, setPolls] = useState<Poll[]>([]);
 
   const [bootstrapping, setBootstrapping] = useState(true);
+  const [creatingSession, setCreatingSession] = useState(false);
   const [needsNewSessionPrompt, setNeedsNewSessionPrompt] = useState(false);
+  const bootstrappedRef = useRef(false);
   const [customTitle, setCustomTitle] = useState('Campus Tech Seminar Q&A');
   const [preferredPrefix, setPreferredPrefix] = useState('VVIT');
 
@@ -106,8 +108,10 @@ export function MeetSidePanelPage() {
     setPolls(pRes.polls);
   }, []);
 
-  // Initialize Google Meet SDK & auto-link session
+  // Initialize Google Meet SDK & auto-link session (run once on mount)
   useEffect(() => {
+    if (bootstrappedRef.current) return;
+    bootstrappedRef.current = true;
     let cancelled = false;
 
     async function bootstrap() {
@@ -138,15 +142,20 @@ export function MeetSidePanelPage() {
         const candidateRoom = requestedRoom || meetRes.roomCodeFromState || getLastHostedRoom() || '';
         if (candidateRoom && getHostToken(candidateRoom)) {
           await loadRoomData(candidateRoom);
-          setSearchParams({ room: candidateRoom }, { replace: true });
+          if (requestedRoom !== candidateRoom) {
+            setSearchParams({ room: candidateRoom }, { replace: true });
+          }
           setBootstrapping(false);
           return;
         }
 
         // 3. Prompt host to create a standalone session
         setNeedsNewSessionPrompt(true);
-      } catch {
+      } catch (err) {
         setNeedsNewSessionPrompt(true);
+        if (err instanceof ApiError) {
+          showToast('err', err.message);
+        }
       } finally {
         if (!cancelled) {
           setBootstrapping(false);
@@ -158,7 +167,7 @@ export function MeetSidePanelPage() {
     return () => {
       cancelled = true;
     };
-  }, [loadRoomData, requestedRoom, setSearchParams]);
+  }, [loadRoomData, requestedRoom, setSearchParams, showToast]);
 
   const upsertQuestion = useCallback((incoming: Question) => {
     setQuestions((prev) => {
@@ -208,8 +217,9 @@ export function MeetSidePanelPage() {
 
   const handleCreateStandaloneSession = async (e: FormEvent) => {
     e.preventDefault();
+    if (creatingSession) return;
     try {
-      setBootstrapping(true);
+      setCreatingSession(true);
       const res = await createOrResumeSession({
         meetingId,
         title: customTitle.trim() || 'Live Auditorium Q&A',
@@ -223,7 +233,7 @@ export function MeetSidePanelPage() {
     } catch (err) {
       showToast('err', err instanceof ApiError ? err.message : 'Could not start session');
     } finally {
-      setBootstrapping(false);
+      setCreatingSession(false);
     }
   };
 
@@ -394,6 +404,19 @@ export function MeetSidePanelPage() {
               </p>
             </div>
 
+            {toast && (
+              <div
+                role="alert"
+                className={`rounded-xl px-3 py-2 text-xs font-medium ring-1 ${
+                  toast.type === 'ok'
+                    ? 'bg-emerald-500/15 text-emerald-200 ring-emerald-500/30'
+                    : 'bg-rose-500/15 text-rose-200 ring-rose-500/30'
+                }`}
+              >
+                {toast.text}
+              </div>
+            )}
+
             <div>
               <label htmlFor="session-title" className="block text-xs font-medium text-slate-300">
                 Session / Seminar Title
@@ -425,9 +448,10 @@ export function MeetSidePanelPage() {
 
             <button
               type="submit"
-              className="w-full rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 py-2.5 text-sm font-semibold text-white shadow-lg shadow-indigo-600/30 transition hover:from-indigo-500 hover:to-purple-500"
+              disabled={creatingSession}
+              className="w-full rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 py-2.5 text-sm font-semibold text-white shadow-lg shadow-indigo-600/30 transition hover:from-indigo-500 hover:to-purple-500 disabled:opacity-60"
             >
-              Create Live Session
+              {creatingSession ? 'Creating Room…' : 'Create Live Session'}
             </button>
           </form>
         </div>
