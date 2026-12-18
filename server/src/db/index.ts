@@ -6,11 +6,21 @@ import { drizzle } from 'drizzle-orm/node-postgres';
 import { env } from '../config/env.js';
 import * as schema from './schema.js';
 
+const isLocalDatabase = /@(localhost|127\.0\.0\.1|postgres)(:|\/)/i.test(env.DATABASE_URL);
+const useSsl =
+  env.DATABASE_SSL === 'true' ||
+  (env.DATABASE_SSL !== 'false' &&
+    !isLocalDatabase &&
+    (/sslmode=(require|verify-ca|verify-full)|neon\.tech|render\.com/i.test(env.DATABASE_URL) ||
+      env.NODE_ENV === 'production'));
+
 export const pool = new Pool({
   connectionString: env.DATABASE_URL,
-  max: 20,
+  ssl: useSsl ? { rejectUnauthorized: false } : false,
+  max: 10,
   idleTimeoutMillis: 30_000,
-  connectionTimeoutMillis: 5_000,
+  // Neon free tier cold starts can take ~2-5s on first wake-up
+  connectionTimeoutMillis: 15_000,
 });
 
 pool.on('error', (err) => {

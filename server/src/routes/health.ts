@@ -4,7 +4,7 @@ import { isRedisHealthy } from '../realtime/socketServer.js';
 
 export const healthRouter = Router();
 
-healthRouter.get('/healthz', async (_req, res) => {
+healthRouter.get(['/health', '/healthz'], async (_req, res) => {
   const dbOk = await checkDatabaseHealth();
   const redisStatus = isRedisHealthy();
 

@@ -2,7 +2,7 @@ import type { Server as HttpServer } from 'node:http';
 import { createAdapter } from '@socket.io/redis-adapter';
 import { Redis } from 'ioredis';
 import { Server, type Namespace, type Socket } from 'socket.io';
-import { env } from '../config/env.js';
+import { env, isOriginAllowed } from '../config/env.js';
 import { allowSocketEvent } from '../middleware/rateLimit.js';
 import { getSessionMetrics, setRoomConnectedCount } from '../services/sessionService.js';
 import { verifyHostToken } from '../utils/auth.js';
@@ -40,7 +40,12 @@ function countStudentsInNamespace(nsp: Namespace): number {
 export async function initSocketServer(httpServer: HttpServer): Promise<Server> {
   const io = new Server(httpServer, {
     cors: {
-      origin: env.corsOrigins,
+      origin: (origin, callback) => {
+        if (isOriginAllowed(origin)) {
+          return callback(null, true);
+        }
+        return callback(new Error(`Origin ${origin} not allowed by Socket.IO CORS`));
+      },
       credentials: true,
     },
     transports: ['websocket', 'polling'],

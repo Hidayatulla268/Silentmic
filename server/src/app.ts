@@ -1,7 +1,7 @@
 import cors from 'cors';
 import express from 'express';
 import helmet from 'helmet';
-import { env } from './config/env.js';
+import { isOriginAllowed } from './config/env.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import { globalApiLimiter } from './middleware/rateLimit.js';
 import { healthRouter } from './routes/health.js';
@@ -25,18 +25,7 @@ export function createApp() {
   app.use(
     cors({
       origin: (origin, callback) => {
-        if (!origin) {
-          return callback(null, true);
-        }
-        if (env.corsOrigins.includes('*') || env.corsOrigins.includes(origin)) {
-          return callback(null, true);
-        }
-        // Allow localhost / Cloudflare tunnel previews in development
-        if (
-          env.NODE_ENV === 'development' &&
-          (/^https?:\/\/localhost(:\d+)?$/.test(origin) ||
-            /^https:\/\/[a-z0-9-]+\.trycloudflare\.com$/.test(origin))
-        ) {
+        if (isOriginAllowed(origin)) {
           return callback(null, true);
         }
         return callback(new Error(`Origin ${origin} not allowed by CORS`));

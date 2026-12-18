@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { isOriginAllowed } from '../src/config/env.js';
 import { allowSocketEvent } from '../src/middleware/rateLimit.js';
 import { hashDeviceId, signHostToken, verifyHostToken } from '../src/utils/auth.js';
 import { generateRoomCode, normalizeRoomCode } from '../src/utils/roomCode.js';
@@ -53,5 +54,10 @@ describe('Auth & Room Codes', () => {
     expect(allowSocketEvent(key, 3, 5000)).toBe(true);
     expect(allowSocketEvent(key, 3, 5000)).toBe(true);
     expect(allowSocketEvent(key, 3, 5000)).toBe(false);
+  });
+
+  it('allows Google Meet origins for iframe & CORS communication', () => {
+    expect(isOriginAllowed('https://meet.google.com')).toBe(true);
+    expect(isOriginAllowed('https://evil.example.com')).toBe(false);
   });
 });
