@@ -12,6 +12,16 @@ import { getHostToken, getOrCreateDeviceId } from './device';
 
 const API_BASE = (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, '') ?? '';
 
+/**
+ * Fires a lightweight /ping request when the app loads to pre-warm
+ * serverless/free-tier backends (e.g. Render) before user actions.
+ */
+export function warmBackend(): void {
+  fetch(`${API_BASE}/ping`, { method: 'GET', mode: 'cors', keepalive: true }).catch(() => {
+    // Best-effort pre-warm; ignore offline/transient errors
+  });
+}
+
 export class ApiError extends Error {
   public readonly status: number;
   public readonly code: string;

@@ -1,10 +1,16 @@
+import { useEffect } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { warmBackend } from './lib/api';
 import { LandingPage } from './pages/LandingPage';
 import { MeetMainStagePage } from './pages/MeetMainStagePage';
 import { MeetSidePanelPage } from './pages/MeetSidePanelPage';
 import { StudentJoinPage } from './pages/StudentJoinPage';
 
 export function App() {
+  useEffect(() => {
+    warmBackend();
+  }, []);
+
   return (
     <BrowserRouter>
       <Routes>

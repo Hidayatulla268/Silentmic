@@ -35,9 +35,11 @@ export function createApp() {
   );
 
   app.use(express.json({ limit: '256kb' }));
+
+  // Health & keep-alive endpoints stay outside API rate limiting
+  app.use(healthRouter);
   app.use(globalApiLimiter);
 
-  app.use(healthRouter);
   app.use('/api/sessions', sessionsRouter);
   app.use('/api', questionsRouter);
   app.use('/api', pollsRouter);

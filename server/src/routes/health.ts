@@ -4,6 +4,16 @@ import { isRedisHealthy } from '../realtime/socketServer.js';
 
 export const healthRouter = Router();
 
+// Lightweight keep-alive endpoint (does NOT query Neon DB so free DB compute isn't burned)
+healthRouter.get('/ping', (_req, res) => {
+  res.status(200).json({
+    ok: true,
+    service: 'silentmic-server',
+    uptimeSec: Math.round(process.uptime()),
+    timestamp: new Date().toISOString(),
+  });
+});
+
 healthRouter.get(['/health', '/healthz'], async (_req, res) => {
   const dbOk = await checkDatabaseHealth();
   const redisStatus = isRedisHealthy();
