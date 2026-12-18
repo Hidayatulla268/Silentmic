@@ -91,12 +91,12 @@ docker compose up --build
 ```
 
 Services started:
-- **Frontend & Reverse Proxy**: `http://localhost:8080`
+- **Frontend & Reverse Proxy**: `http://localhost:3000`
 - **Backend API & Healthcheck**: `http://localhost:4000/healthz`
 - **PostgreSQL 16**: `localhost:5432`
 - **Redis 7**: `localhost:6379`
 
-Open `http://localhost:8080/meet/side-panel` to start a room, open the Main Stage preview, and scan the QR code from your phone (or open `/join/ROOM-CODE` in another tab).
+Open `http://localhost:3000/meet/side-panel` to start a room, open the Main Stage preview, and scan the QR code from your phone (or open `/join/ROOM-CODE` in another tab).
 
 ---
 
