@@ -1,6 +1,5 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { Pool } from 'pg';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { env } from '../config/env.js';
@@ -31,9 +30,8 @@ pool.on('error', (err) => {
 export const db = drizzle(pool, { schema });
 
 export async function runMigrations(): Promise<void> {
-  const currentDir = path.dirname(fileURLToPath(import.meta.url));
   const candidates = [
-    path.resolve(currentDir, '../../drizzle/0000_initial.sql'),
+    path.resolve(__dirname, '../../drizzle/0000_initial.sql'),
     path.resolve(process.cwd(), 'drizzle/0000_initial.sql'),
     path.resolve(process.cwd(), 'server/drizzle/0000_initial.sql'),
   ];
