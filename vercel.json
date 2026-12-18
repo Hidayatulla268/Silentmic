@@ -5,7 +5,13 @@
       "root": "client",
       "framework": "vite",
       "buildCommand": "npm run build",
-      "outputDirectory": "dist"
+      "outputDirectory": "dist",
+      "rewrites": [
+        {
+          "source": "/((?!assets/|icons/|.*\\..*).*)",
+          "destination": "/index.html"
+        }
+      ]
     },
     "server": {
       "root": "server",
@@ -53,13 +59,6 @@
       "source": "/healthz",
       "destination": {
         "service": "server"
-      }
-    },
-    {
-      "source": "/((?!api/|socket\\.io/|ping$|health$|healthz$|assets/|icons/|.*\\..*).*)",
-      "destination": {
-        "service": "client",
-        "path": "/index.html"
       }
     },
     {
