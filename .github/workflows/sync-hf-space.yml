@@ -1,0 +1,45 @@
+name: Sync Backend to Hugging Face Space
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'server/**'
+      - 'Dockerfile'
+      - 'deploy/huggingface/**'
+      - 'package.json'
+      - 'package-lock.json'
+  workflow_dispatch:
+
+jobs:
+  sync-hf:
+    runs-on: ubuntu-latest
+    if: ${{ secrets.HF_TOKEN != '' && vars.HF_SPACE_REPO != '' }}
+    steps:
+      - name: Checkout GitHub repo
+        uses: actions/checkout@v4
+
+      - name: Prepare Hugging Face Space staging folder
+        run: |
+          mkdir -p hf-stage/server
+          cp Dockerfile hf-stage/Dockerfile
+          cp .dockerignore hf-stage/.dockerignore
+          cp package.json package-lock.json hf-stage/
+          cp deploy/huggingface/README.md hf-stage/README.md
+          cp -r server/src server/drizzle server/package.json server/tsconfig.json hf-stage/server/
+          mkdir -p hf-stage/client
+          cp client/package.json hf-stage/client/package.json
+
+      - name: Push staging folder to Hugging Face Space
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          HF_SPACE_REPO: ${{ vars.HF_SPACE_REPO }}
+        run: |
+          cd hf-stage
+          git init
+          git config user.name "SilentMic CI"
+          git config user.email "ci@silentmic.local"
+          git add .
+          git commit -m "Sync SilentMic backend from GitHub"
+          git push --force "https://user:${HF_TOKEN}@huggingface.co/spaces/${HF_SPACE_REPO}" HEAD:main

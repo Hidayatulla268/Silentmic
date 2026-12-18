@@ -4,6 +4,16 @@ import { isRedisHealthy } from '../realtime/socketServer.js';
 
 export const healthRouter = Router();
 
+// Root readiness probe (required by Hugging Face Docker Spaces on port 7860)
+healthRouter.get('/', (_req, res) => {
+  res.status(200).json({
+    ok: true,
+    service: 'silentmic-server',
+    health: '/health',
+    ping: '/ping',
+  });
+});
+
 // Lightweight keep-alive endpoint (does NOT query Neon DB so free DB compute isn't burned)
 healthRouter.get('/ping', (_req, res) => {
   res.status(200).json({

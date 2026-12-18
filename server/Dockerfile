@@ -23,5 +23,8 @@ RUN npm ci --workspace=server --include-workspace-root=false --omit=dev
 COPY --from=builder /app/server/dist ./server/dist
 COPY --from=builder /app/server/drizzle ./server/drizzle
 
+RUN chown -R node:node /app
+USER node
+
 EXPOSE 4000
 CMD ["node", "server/dist/index.js"]
