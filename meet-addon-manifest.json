@@ -1,0 +1,19 @@
+{
+  "addOns": {
+    "common": {
+      "name": "SilentMic",
+      "logoUrl": "https://your-domain.example.com/icons/icon-192.png",
+      "useLocaleFromApp": true
+    },
+    "meet": {
+      "web": {
+        "sidePanelUri": "https://your-domain.example.com/meet/side-panel",
+        "mainStageUri": "https://your-domain.example.com/meet/main-stage",
+        "supportsScreenSharing": false,
+        "addOnOrigins": [
+          "https://your-domain.example.com"
+        ]
+      }
+    }
+  }
+}
