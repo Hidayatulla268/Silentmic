@@ -62,6 +62,18 @@ export function isOriginAllowed(origin: string | undefined): boolean {
     return true;
   }
 
+  // Allow Vercel deployment / preview hostnames automatically when running on Vercel
+  const vercelHosts = [
+    process.env.VERCEL_URL,
+    process.env.VERCEL_BRANCH_URL,
+    process.env.VERCEL_PROJECT_PRODUCTION_URL,
+  ]
+    .filter(Boolean)
+    .map((host) => `https://${String(host).replace(/^https?:\/\//, '')}`);
+  if (vercelHosts.includes(normalized)) {
+    return true;
+  }
+
   // Always allow Google Meet host origins for the Add-on iframe
   if (
     normalized === 'https://meet.google.com' ||

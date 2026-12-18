@@ -54,6 +54,21 @@ export async function runMigrations(): Promise<void> {
   await pool.query(sqlContent);
 }
 
+let migrationPromise: Promise<void> | null = null;
+
+/**
+ * Runs migrations at most once per server instance (safe for serverless cold starts).
+ */
+export function ensureMigrated(): Promise<void> {
+  if (!migrationPromise) {
+    migrationPromise = runMigrations().catch((err) => {
+      migrationPromise = null;
+      throw err;
+    });
+  }
+  return migrationPromise;
+}
+
 export async function checkDatabaseHealth(): Promise<boolean> {
   try {
     await pool.query('SELECT 1');

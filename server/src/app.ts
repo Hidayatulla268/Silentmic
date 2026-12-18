@@ -2,6 +2,7 @@ import cors from 'cors';
 import express from 'express';
 import helmet from 'helmet';
 import { isOriginAllowed } from './config/env.js';
+import { ensureMigrated } from './db/index.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import { globalApiLimiter } from './middleware/rateLimit.js';
 import { healthRouter } from './routes/health.js';
@@ -35,6 +36,19 @@ export function createApp() {
   );
 
   app.use(express.json({ limit: '256kb' }));
+
+  // Ensure PostgreSQL schema is initialized on serverless cold starts
+  app.use(async (req, _res, next) => {
+    if (req.path === '/ping' || req.path === '/') {
+      return next();
+    }
+    try {
+      await ensureMigrated();
+      next();
+    } catch (err) {
+      next(err);
+    }
+  });
 
   // Health & keep-alive endpoints stay outside API rate limiting
   app.use(healthRouter);

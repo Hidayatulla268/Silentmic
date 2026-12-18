@@ -1,3 +1,4 @@
+import type { Request } from 'express';
 import { Router } from 'express';
 import { z } from 'zod';
 import { env } from '../config/env.js';
@@ -36,12 +37,23 @@ const updateSettingsSchema = settingsSchema.extend({
   title: z.string().trim().min(2).max(140).optional(),
 });
 
+function resolvePublicClientUrl(req: Request): string {
+  const configured = env.PUBLIC_CLIENT_URL.replace(/\/$/, '');
+  const host = (req.headers['x-forwarded-host'] as string | undefined) || req.headers.host;
+  const proto = (req.headers['x-forwarded-proto'] as string | undefined) || req.protocol || 'https';
+  // On Vercel or reverse proxies, derive same-origin URL when PUBLIC_CLIENT_URL is still local default
+  if (host && /^https?:\/\/localhost(:\d+)?$/i.test(configured) && !/^localhost(:\d+)?$/i.test(host)) {
+    return `${proto.split(',')[0].trim()}://${host.split(',')[0].trim()}`;
+  }
+  return configured;
+}
+
 // Create standalone session or create/resume Google Meet linked session
 sessionsRouter.post(['/', '/meet'], async (req, res, next) => {
   try {
     const body = createSessionSchema.parse(req.body ?? {});
     const result = await createOrResumeMeetSession(body);
-    const joinUrl = `${env.PUBLIC_CLIENT_URL.replace(/\/$/, '')}/join/${result.session.roomCode}`;
+    const joinUrl = `${resolvePublicClientUrl(req)}/join/${result.session.roomCode}`;
 
     res.status(result.resumed ? 200 : 201).json({
       session: result.session,
@@ -59,7 +71,7 @@ sessionsRouter.get('/:roomCode', async (req, res, next) => {
   try {
     const session = await getSessionByRoomCode(req.params.roomCode);
     const metrics = await getSessionMetrics(session.roomCode);
-    const joinUrl = `${env.PUBLIC_CLIENT_URL.replace(/\/$/, '')}/join/${session.roomCode}`;
+    const joinUrl = `${resolvePublicClientUrl(req)}/join/${session.roomCode}`;
 
     res.json({
       session,
