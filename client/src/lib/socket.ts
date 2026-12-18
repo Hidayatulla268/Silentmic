@@ -21,6 +21,7 @@ interface UseRoomSocketOptions {
   onPollLaunched?: (poll: Poll) => void;
   onPollUpdated?: (poll: Poll) => void;
   onPollClosed?: (poll: Poll) => void;
+  onSyncTick?: () => Promise<void> | void;
 }
 
 export function useRoomSocket(options: UseRoomSocketOptions) {
@@ -35,14 +36,20 @@ export function useRoomSocket(options: UseRoomSocketOptions) {
     const namespaceUrl = `${SOCKET_BASE}/room:${normalized}`;
     const hostToken = options.role === 'host' ? getHostToken(normalized) : null;
 
+    let disposed = false;
+    let pollTimer: number | null = null;
+    let fallbackActive = false;
+    let connectFailures = 0;
+
     setConnectionState('connecting');
 
     const socket: Socket = io(namespaceUrl, {
       transports: ['websocket', 'polling'],
       reconnection: true,
-      reconnectionAttempts: Infinity,
-      reconnectionDelay: 1000,
-      reconnectionDelayMax: 6000,
+      reconnectionAttempts: 2,
+      reconnectionDelay: 800,
+      reconnectionDelayMax: 1500,
+      timeout: 4000,
       auth: {
         role: options.role,
         deviceId: getOrCreateDeviceId(),
@@ -50,12 +57,64 @@ export function useRoomSocket(options: UseRoomSocketOptions) {
       },
     });
 
-    socket.on('connect', () => setConnectionState('connected'));
+    const startPollingFallback = () => {
+      if (disposed || fallbackActive) return;
+      fallbackActive = true;
+      socket.disconnect();
+      setConnectionState(navigator.onLine ? 'connected' : 'offline');
+
+      const runTick = async () => {
+        if (disposed || !navigator.onLine) {
+          if (!disposed && !navigator.onLine) setConnectionState('offline');
+          return;
+        }
+        if (document.visibilityState === 'hidden') return;
+        try {
+          await handlersRef.current.onSyncTick?.();
+          if (!disposed) setConnectionState('connected');
+        } catch {
+          if (!disposed) setConnectionState(navigator.onLine ? 'reconnecting' : 'offline');
+        }
+      };
+
+      pollTimer = window.setInterval(() => {
+        void runTick();
+      }, 3000);
+    };
+
+    socket.on('connect', () => {
+      if (disposed) return;
+      connectFailures = 0;
+      if (pollTimer !== null) {
+        window.clearInterval(pollTimer);
+        pollTimer = null;
+      }
+      fallbackActive = false;
+      setConnectionState('connected');
+    });
+
+    socket.on('connect_error', () => {
+      if (disposed || fallbackActive) return;
+      connectFailures += 1;
+      if (connectFailures >= 2) {
+        startPollingFallback();
+      }
+    });
+
     socket.on('disconnect', () => {
+      if (disposed || fallbackActive) return;
       setConnectionState(navigator.onLine ? 'reconnecting' : 'offline');
     });
-    socket.io.on('reconnect_attempt', () => setConnectionState('reconnecting'));
-    socket.io.on('reconnect', () => setConnectionState('connected'));
+
+    socket.io.on('reconnect_attempt', () => {
+      if (!disposed && !fallbackActive) setConnectionState('reconnecting');
+    });
+    socket.io.on('reconnect_failed', () => {
+      if (!disposed) startPollingFallback();
+    });
+    socket.io.on('reconnect', () => {
+      if (!disposed) setConnectionState('connected');
+    });
 
     socket.on('session:updated', (data: Session) => handlersRef.current.onSessionUpdated?.(data));
     socket.on('session:ended', (data: Session) => handlersRef.current.onSessionEnded?.(data));
@@ -71,11 +130,20 @@ export function useRoomSocket(options: UseRoomSocketOptions) {
     socket.on('poll:closed', (data: Poll) => handlersRef.current.onPollClosed?.(data));
 
     const handleOffline = () => setConnectionState('offline');
-    const handleOnline = () => setConnectionState('reconnecting');
+    const handleOnline = () => {
+      setConnectionState(fallbackActive ? 'connected' : 'reconnecting');
+      if (fallbackActive) {
+        void handlersRef.current.onSyncTick?.();
+      }
+    };
     window.addEventListener('offline', handleOffline);
     window.addEventListener('online', handleOnline);
 
     return () => {
+      disposed = true;
+      if (pollTimer !== null) {
+        window.clearInterval(pollTimer);
+      }
       window.removeEventListener('offline', handleOffline);
       window.removeEventListener('online', handleOnline);
       socket.disconnect();

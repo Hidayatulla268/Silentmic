@@ -82,9 +82,11 @@ export function StudentJoinPage() {
     }, 4000);
   }, []);
 
-  const loadRoom = useCallback(async (code: string) => {
-    setLoading(true);
-    setLoadError(null);
+  const loadRoom = useCallback(async (code: string, silent = false) => {
+    if (!silent) {
+      setLoading(true);
+      setLoadError(null);
+    }
     try {
       const [sRes, qRes, pRes] = await Promise.all([
         fetchSession(code),
@@ -98,9 +100,13 @@ export function StudentJoinPage() {
         setIsAnonymous(false);
       }
     } catch (err) {
-      setLoadError(err instanceof Error ? err.message : 'Room not found');
+      if (!silent) {
+        setLoadError(err instanceof Error ? err.message : 'Room not found');
+      }
     } finally {
-      setLoading(false);
+      if (!silent) {
+        setLoading(false);
+      }
     }
   }, []);
 
@@ -174,6 +180,7 @@ export function StudentJoinPage() {
     onPollLaunched: (poll) => upsertPoll(poll, true),
     onPollUpdated: (poll) => upsertPoll(poll, false),
     onPollClosed: (poll) => upsertPoll(poll, false),
+    onSyncTick: () => (session?.roomCode ? loadRoom(session.roomCode, true) : undefined),
   });
 
   const activePoll = useMemo(() => polls.find((p) => p.isActive) ?? null, [polls]);

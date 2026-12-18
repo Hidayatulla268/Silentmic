@@ -40,6 +40,16 @@ export function createApp() {
   // Health & keep-alive endpoints stay outside rate limiting & migration middleware
   app.use(healthRouter);
 
+  // On stateless serverless runtimes (e.g. Vercel), fail fast on /socket.io so clients switch to HTTP live sync
+  if (process.env.VERCEL || process.env.VERCEL_ENV) {
+    app.use('/socket.io', (_req, res) => {
+      res.status(501).json({
+        error: 'WEBSOCKET_UNAVAILABLE_ON_SERVERLESS',
+        fallback: 'http-polling',
+      });
+    });
+  }
+
   // Ensure PostgreSQL schema is initialized on serverless cold starts
   app.use(async (_req, _res, next) => {
     try {

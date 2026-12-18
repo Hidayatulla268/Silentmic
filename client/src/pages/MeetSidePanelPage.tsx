@@ -213,6 +213,7 @@ export function MeetSidePanelPage() {
     onPollLaunched: upsertPoll,
     onPollUpdated: upsertPoll,
     onPollClosed: upsertPoll,
+    onSyncTick: () => (session?.roomCode ? loadRoomData(session.roomCode) : undefined),
   });
 
   const handleCreateStandaloneSession = async (e: FormEvent) => {

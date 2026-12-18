@@ -39,9 +39,11 @@ export function MeetMainStagePage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const loadStageData = useCallback(async (code: string) => {
-    setLoading(true);
-    setError(null);
+  const loadStageData = useCallback(async (code: string, silent = false) => {
+    if (!silent) {
+      setLoading(true);
+      setError(null);
+    }
     try {
       const [sRes, qRes, pRes] = await Promise.all([
         fetchSession(code),
@@ -54,9 +56,13 @@ export function MeetMainStagePage() {
       setQuestions(qRes.questions);
       setPolls(pRes.polls);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not load room stage');
+      if (!silent) {
+        setError(err instanceof Error ? err.message : 'Could not load room stage');
+      }
     } finally {
-      setLoading(false);
+      if (!silent) {
+        setLoading(false);
+      }
     }
   }, []);
 
@@ -129,6 +135,7 @@ export function MeetMainStagePage() {
     onPollLaunched: upsertPoll,
     onPollUpdated: upsertPoll,
     onPollClosed: upsertPoll,
+    onSyncTick: () => (session?.roomCode ? loadStageData(session.roomCode, true) : undefined),
   });
 
   const pinnedQuestion = useMemo(
