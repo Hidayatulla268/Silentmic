@@ -37,11 +37,11 @@ export function createApp() {
 
   app.use(express.json({ limit: '256kb' }));
 
+  // Health & keep-alive endpoints stay outside rate limiting & migration middleware
+  app.use(healthRouter);
+
   // Ensure PostgreSQL schema is initialized on serverless cold starts
-  app.use(async (req, _res, next) => {
-    if (req.path === '/ping' || req.path === '/') {
-      return next();
-    }
+  app.use(async (_req, _res, next) => {
     try {
       await ensureMigrated();
       next();
@@ -50,8 +50,6 @@ export function createApp() {
     }
   });
 
-  // Health & keep-alive endpoints stay outside API rate limiting
-  app.use(healthRouter);
   app.use(globalApiLimiter);
 
   app.use('/api/sessions', sessionsRouter);

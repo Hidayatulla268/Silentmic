@@ -7,14 +7,9 @@ import { closeSocketServer, initSocketServer } from './realtime/socketServer.js'
 const app = createApp();
 const httpServer = http.createServer(app);
 
-let socketInitPromise: Promise<void> | null = null;
-
-function ensureSocketInitialized(): Promise<void> {
-  if (!socketInitPromise) {
-    socketInitPromise = initSocketServer(httpServer).then(() => undefined);
-  }
-  return socketInitPromise;
-}
+const isServerless = Boolean(
+  process.env.VERCEL || process.env.VERCEL_ENV || process.env.AWS_LAMBDA_FUNCTION_NAME,
+);
 
 async function bootstrap(): Promise<void> {
   try {
@@ -25,7 +20,7 @@ async function bootstrap(): Promise<void> {
     process.exit(1);
   }
 
-  await ensureSocketInitialized();
+  await initSocketServer(httpServer);
 
   httpServer.listen(env.PORT, env.HOST, () => {
     console.log(`🎙️ SilentMic API & Socket.IO listening on http://${env.HOST}:${env.PORT}`);
@@ -45,12 +40,8 @@ async function bootstrap(): Promise<void> {
   process.on('SIGTERM', () => void shutdown('SIGTERM'));
 }
 
-if (process.env.VERCEL !== '1') {
+if (!isServerless) {
   void bootstrap();
-} else {
-  void ensureSocketInitialized().catch((err) => {
-    console.error('❌ Socket.IO initialization error on Vercel:', err);
-  });
 }
 
 export default app;

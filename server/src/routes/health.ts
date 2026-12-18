@@ -25,6 +25,20 @@ healthRouter.get('/ping', (_req, res) => {
 });
 
 healthRouter.get(['/health', '/healthz'], async (_req, res) => {
+  const isVercel = Boolean(process.env.VERCEL || process.env.VERCEL_ENV);
+  const usingLocalDefaultDb = /@(localhost|127\.0\.0\.1)(:|\/)/i.test(
+    process.env.DATABASE_URL || 'postgresql://localhost:5432',
+  );
+  if (isVercel && usingLocalDefaultDb) {
+    res.status(503).json({
+      status: 'misconfigured',
+      service: 'silentmic-server',
+      message: 'DATABASE_URL environment variable is not configured in Vercel.',
+      checks: { postgres: 'unconfigured', redis: 'disabled' },
+    });
+    return;
+  }
+
   const dbOk = await checkDatabaseHealth();
   const redisStatus = isRedisHealthy();
 
