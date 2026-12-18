@@ -56,6 +56,13 @@
       }
     },
     {
+      "source": "/((?!api/|socket\\.io/|ping$|health$|healthz$|assets/|icons/|.*\\..*).*)",
+      "destination": {
+        "service": "client",
+        "path": "/index.html"
+      }
+    },
+    {
       "source": "/(.*)",
       "destination": {
         "service": "client"
