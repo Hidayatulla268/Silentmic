@@ -67,3 +67,11 @@ export function getLastHostedRoom(): string | null {
     return null;
   }
 }
+
+export function clearLastHostedRoom(): void {
+  try {
+    localStorage.removeItem('silentmic_last_room');
+  } catch {
+    // ignore
+  }
+}
