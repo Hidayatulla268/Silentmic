@@ -2,16 +2,15 @@
   "addOns": {
     "common": {
       "name": "SilentMic",
-      "logoUrl": "https://your-domain.example.com/icons/icon-192.png",
+      "logoUrl": "https://silentmic.vercel.app/icons/icon.svg",
       "useLocaleFromApp": true
     },
     "meet": {
       "web": {
-        "sidePanelUri": "https://your-domain.example.com/meet/side-panel",
-        "mainStageUri": "https://your-domain.example.com/meet/main-stage",
+        "sidePanelUri": "https://silentmic.vercel.app/meet/side-panel",
         "supportsScreenSharing": false,
         "addOnOrigins": [
-          "https://your-domain.example.com"
+          "https://silentmic.vercel.app"
         ]
       }
     }

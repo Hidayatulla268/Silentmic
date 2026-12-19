@@ -55,9 +55,9 @@ export function LandingPage() {
             </h1>
 
             <p className="mt-4 max-w-xl text-base leading-relaxed text-slate-300">
-              SilentMic eliminates the single-microphone bottleneck. Students scan the stage QR code
-              with zero login, upvote top questions, and vote on live polls synced in real time to
-              the host&apos;s Google Meet side panel and projector stage.
+              SilentMic eliminates the single-microphone bottleneck. Hosts launch a live session and
+              display a popup or floating QR code right on screen. Students scan with zero login,
+              upvote top questions, and vote on live polls synced in real time.
             </p>
 
             <form onSubmit={handleJoin} className="mt-7 flex max-w-md flex-col gap-3 sm:flex-row">
@@ -90,14 +90,6 @@ export function LandingPage() {
                 <ShieldCheck className="h-3.5 w-3.5 text-indigo-400" />
                 Open Moderator Side Panel (/meet/side-panel)
               </button>
-              <button
-                type="button"
-                onClick={() => navigate('/meet/main-stage')}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-white/5 px-3 py-1.5 text-slate-200 ring-1 ring-white/10 transition hover:bg-white/10"
-              >
-                <MonitorPlay className="h-3.5 w-3.5 text-purple-400" />
-                Preview Projector Stage (/meet/main-stage)
-              </button>
             </div>
           </div>
 
@@ -109,10 +101,10 @@ export function LandingPage() {
               <div className="flex items-start gap-3 rounded-2xl bg-slate-900/60 p-3.5 ring-1 ring-white/10">
                 <MonitorPlay className="mt-0.5 h-5 w-5 shrink-0 text-indigo-400" />
                 <div>
-                  <h3 className="text-sm font-semibold text-white">1. Host Opens Meet Add-on</h3>
+                  <h3 className="text-sm font-semibold text-white">1. Host Starts Session &amp; Shows QR</h3>
                   <p className="mt-0.5 text-xs text-slate-400">
-                    Side Panel auto-links a room to the Google Meet ID and launches the QR Stage on
-                    the auditorium projector.
+                    The QR pops up instantly on start and can be minimized to a floating draggable
+                    corner widget, maximized, or hidden anytime.
                   </p>
                 </div>
               </div>
