@@ -218,6 +218,7 @@ export function StudentJoinPage() {
       const cleanName = authorName.trim();
       if (cleanName.length < 2) {
         showFeedback('err', 'Please enter your Name or Roll No.');
+        document.getElementById('student-author-input')?.focus();
         return;
       }
       saveStudentName(cleanName);
@@ -492,9 +493,20 @@ export function StudentJoinPage() {
         </div>
 
         {/* Identity Toggle Bar (shared for Q&A and Polls) */}
-        <div className="glass-card rounded-2xl p-3 space-y-2.5">
+        <div
+          className={`glass-card rounded-2xl p-3 space-y-2.5 ${
+            !allowAnon ? 'ring-1 ring-amber-400/40' : ''
+          }`}
+        >
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-medium text-slate-300">Posting identity</span>
+            <div className="flex items-center gap-1.5">
+              <span className="text-xs font-medium text-slate-300">Posting identity</span>
+              {!allowAnon && (
+                <span className="rounded-full bg-amber-500/20 px-2 py-0.5 text-[10px] font-semibold text-amber-200 ring-1 ring-amber-400/35">
+                  Required by host
+                </span>
+              )}
+            </div>
             <div className="flex rounded-xl bg-slate-900/90 p-0.5 ring-1 ring-white/10 text-xs">
               {allowAnon && (
                 <button
@@ -522,14 +534,27 @@ export function StudentJoinPage() {
           </div>
 
           {(!isAnonymous || !allowAnon) && (
-            <input
-              type="text"
-              maxLength={60}
-              value={authorName}
-              onChange={(e) => setAuthorName(e.target.value)}
-              placeholder="e.g. Ananya (22BQ1A0542)"
-              className="w-full rounded-xl border border-white/15 bg-slate-900/80 px-3 py-2 text-xs text-white placeholder:text-slate-500 focus:border-indigo-400 focus:outline-none"
-            />
+            <div className="space-y-1">
+              <input
+                id="student-author-input"
+                type="text"
+                maxLength={60}
+                required={!allowAnon}
+                value={authorName}
+                onChange={(e) => setAuthorName(e.target.value)}
+                placeholder="Enter your Name or Roll No. (e.g. 22BQ1A0542)"
+                className={`w-full rounded-xl border bg-slate-900/80 px-3 py-2 text-xs text-white placeholder:text-slate-500 focus:outline-none ${
+                  !allowAnon && authorName.trim().length < 2
+                    ? 'border-amber-400/60 focus:border-amber-300'
+                    : 'border-white/15 focus:border-indigo-400'
+                }`}
+              />
+              {!allowAnon && (
+                <p className="text-[11px] text-amber-200/85">
+                  The host disabled anonymous messages. Enter your Name or Roll No. to send questions or poll responses.
+                </p>
+              )}
+            </div>
           )}
         </div>
 

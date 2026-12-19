@@ -81,6 +81,7 @@ export function MeetSidePanelPage() {
   const bootstrappedRef = useRef(false);
   const [customTitle, setCustomTitle] = useState('Campus Tech Seminar Q&A');
   const [preferredPrefix, setPreferredPrefix] = useState('VVIT');
+  const [newSessionAllowAnonymous, setNewSessionAllowAnonymous] = useState(true);
 
   const [activeTab, setActiveTab] = useState<HostTab>('queue');
   const [queueFilter, setQueueFilter] = useState<QuestionStatus>('approved');
@@ -233,6 +234,7 @@ export function MeetSidePanelPage() {
         meetingId,
         title: customTitle.trim() || 'Live Auditorium Q&A',
         preferredPrefix: preferredPrefix.trim() || 'VVIT',
+        settings: { allowAnonymous: newSessionAllowAnonymous },
       });
       saveHostToken(res.session.roomCode, res.hostToken);
       setSearchParams({ room: res.session.roomCode }, { replace: true });
@@ -460,6 +462,42 @@ export function MeetSidePanelPage() {
               />
             </div>
 
+            <div>
+              <span className="block text-xs font-medium text-slate-300">
+                Who Can Send Questions &amp; Poll Answers?
+              </span>
+              <div className="mt-1.5 grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setNewSessionAllowAnonymous(true)}
+                  className={`rounded-xl px-3 py-2 text-left text-xs font-semibold transition ring-1 ${
+                    newSessionAllowAnonymous
+                      ? 'bg-indigo-600/30 text-white ring-indigo-400/70'
+                      : 'bg-slate-900/70 text-slate-400 ring-white/10 hover:text-slate-200'
+                  }`}
+                >
+                  <div>Anonymous or Name</div>
+                  <div className="mt-0.5 text-[10px] font-normal text-slate-300/80">
+                    Students can choose
+                  </div>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setNewSessionAllowAnonymous(false)}
+                  className={`rounded-xl px-3 py-2 text-left text-xs font-semibold transition ring-1 ${
+                    !newSessionAllowAnonymous
+                      ? 'bg-amber-500/25 text-amber-100 ring-amber-400/70'
+                      : 'bg-slate-900/70 text-slate-400 ring-white/10 hover:text-slate-200'
+                  }`}
+                >
+                  <div>Name / Roll No. Only</div>
+                  <div className="mt-0.5 text-[10px] font-normal text-slate-300/80">
+                    Required to send
+                  </div>
+                </button>
+              </div>
+            </div>
+
             <button
               type="submit"
               disabled={creatingSession}
@@ -491,6 +529,14 @@ export function MeetSidePanelPage() {
                   </span>
                 ) : (
                   <ConnectionBanner state={connectionState} compact />
+                )}
+                {!session.settings.allowAnonymous && (
+                  <span
+                    className="rounded-full bg-amber-500/20 px-2 py-0.5 text-[10px] font-semibold text-amber-200 ring-1 ring-amber-400/30"
+                    title="Students must enter Name or Roll No. to submit"
+                  >
+                    ID Req
+                  </span>
                 )}
               </div>
               <p className="mt-0.5 truncate text-xs font-medium text-slate-200" title={session.title}>
@@ -924,18 +970,45 @@ export function MeetSidePanelPage() {
                 Room Controls
               </div>
 
+              <div className="rounded-xl bg-slate-900/60 p-3 ring-1 ring-white/5 space-y-2">
+                <div>
+                  <p className="text-xs font-semibold text-slate-100">Student Identity Policy</p>
+                  <p className="text-[11px] text-slate-400">
+                    Choose whether students can post anonymously or must enter their Name / Roll No.
+                  </p>
+                </div>
+                <div className="grid grid-cols-2 gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => void handleToggleSetting('allowAnonymous', true)}
+                    className={`rounded-lg px-2.5 py-2 text-[11px] font-semibold transition ring-1 ${
+                      session.settings.allowAnonymous
+                        ? 'bg-indigo-600 text-white ring-indigo-400/60'
+                        : 'bg-slate-800 text-slate-400 ring-white/5 hover:text-white'
+                    }`}
+                  >
+                    Allow Anonymous
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void handleToggleSetting('allowAnonymous', false)}
+                    className={`rounded-lg px-2.5 py-2 text-[11px] font-semibold transition ring-1 ${
+                      !session.settings.allowAnonymous
+                        ? 'bg-amber-500 text-slate-950 ring-amber-300/70'
+                        : 'bg-slate-800 text-slate-400 ring-white/5 hover:text-white'
+                    }`}
+                  >
+                    Require Name / Roll No.
+                  </button>
+                </div>
+              </div>
+
               {[
                 {
                   key: 'requireApproval' as const,
                   label: 'Require Approval (Moderation)',
                   desc: 'Hold new questions in Pending until approved.',
                   value: session.settings.requireApproval,
-                },
-                {
-                  key: 'allowAnonymous' as const,
-                  label: 'Allow Anonymous',
-                  desc: 'Let shy students ask without entering Name / Roll No.',
-                  value: session.settings.allowAnonymous,
                 },
                 {
                   key: 'profanityFilter' as const,
