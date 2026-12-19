@@ -1,6 +1,9 @@
 # SilentMic — Live Auditorium Q&A & Polling for Google Meet
 
-> **Every student's phone becomes a private, zero-login microphone connected in real time to the speaker's Google Meet side panel and auditorium projector.**
+> **Every student's phone becomes a private, zero-login microphone connected in real time to the speaker's Google Meet side panel and live floating QR code.**
+
+**Live App:** [https://silentmic.vercel.app](https://silentmic.vercel.app)  
+**Host Side Panel:** [https://silentmic.vercel.app/meet/side-panel](https://silentmic.vercel.app/meet/side-panel) · **Student Join:** [https://silentmic.vercel.app/join](https://silentmic.vercel.app/join)
 
 ---
 
@@ -14,9 +17,9 @@ In 100+ seat college auditoriums, guest seminars, and hybrid Google Meet talks, 
 ## Solution Overview
 
 **SilentMic** is a production-ready **Google Meet Add-on** (`@googleworkspace/meet-addons`) paired with a mobile-first **zero-login PWA**:
-- **Host Side Panel (`/meet/side-panel`)**: Compact 320px-ready moderator console inside Google Meet to approve/hide questions, pin a question to the stage, push live MCQ or short-text polls, toggle slow mode / anonymity / session lock, watch live metrics, and export post-session CSV/JSON reports.
-- **Projector Main Stage (`/meet/main-stage`)**: High-contrast projector display featuring a scannable QR code, short room code (e.g., `VVIT-402`), active highlighted question spotlight, animated live poll bar charts, and a **Compact Corner Overlay Mode** to keep presentation slides visible.
-- **Student Mobile PWA (`/join/:roomCode`)**: Opens straight from scanning the QR code with zero sign-up. Uses a persistent `localStorage` device UUID for fair one-vote-per-device upvoting and polling, with an **Anonymous vs. Name/Roll No.** toggle.
+- **Host Side Panel (`/meet/side-panel`)**: Compact 320px-ready moderator console to create/start fresh rooms, approve/hide questions, highlight/pin questions, push live MCQ or short-text polls, switch **Student Identity Policy** (`Allow Anonymous` vs. `Require Name / Roll No.`), toggle slow mode / session lock, view live connected student counts, and export post-session CSV/JSON reports.
+- **Built-In Popup & Floating QR Widget**: Opens automatically as a high-contrast popup when a session starts, and can be minimized into a draggable floating corner QR card (`Minimize`, `Maximize`, `Hide`, and `Copy link`).
+- **Student Mobile PWA (`/join/:roomCode`)**: Opens straight from scanning the QR code with zero sign-up. Uses a persistent `localStorage` device UUID for fair one-vote-per-device upvoting and polling, with real-time Socket.IO + automatic HTTP live-sync fallback on serverless hosts.
 
 ---
 
