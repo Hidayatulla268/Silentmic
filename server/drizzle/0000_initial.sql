@@ -87,3 +87,12 @@ CREATE TABLE IF NOT EXISTS "poll_responses" (
 
 CREATE UNIQUE INDEX IF NOT EXISTS "poll_responses_poll_device_uidx" ON "poll_responses" ("poll_id", "device_hash");
 CREATE INDEX IF NOT EXISTS "poll_responses_poll_option_idx" ON "poll_responses" ("poll_id", "option_index");
+
+CREATE TABLE IF NOT EXISTS "session_presence" (
+  "session_id" uuid NOT NULL REFERENCES "sessions"("id") ON DELETE CASCADE,
+  "device_hash" varchar(128) NOT NULL,
+  "last_seen_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS "session_presence_session_device_uidx" ON "session_presence" ("session_id", "device_hash");
+CREATE INDEX IF NOT EXISTS "session_presence_session_seen_idx" ON "session_presence" ("session_id", "last_seen_at");

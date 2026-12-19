@@ -12,6 +12,7 @@ import {
   submitQuestion,
   toggleUpvote,
 } from '../services/questionService.js';
+import { recordStudentPresence } from '../services/sessionService.js';
 import { requireHostAuth, verifyHostToken } from '../utils/auth.js';
 
 export const questionsRouter = Router();
@@ -66,6 +67,11 @@ questionsRouter.get('/sessions/:roomCode/questions', async (req, res, next) => {
       includeModerated: isHost,
     });
 
+    // Track active student device heartbeat (excludes authenticated host calls)
+    if (!isHost && deviceId) {
+      await recordStudentPresence(roomCode, deviceId);
+    }
+
     res.json({ questions: items });
   } catch (err) {
     next(err);
@@ -80,6 +86,7 @@ questionsRouter.post('/sessions/:roomCode/questions', submissionLimiter, async (
       roomCode: String(req.params.roomCode),
       ...body,
     });
+    await recordStudentPresence(roomCode, body.deviceId);
 
     if (question.status === 'approved') {
       emitPublicRoomEvent(roomCode, 'question:created', question);

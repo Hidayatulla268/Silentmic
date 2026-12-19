@@ -136,3 +136,18 @@ export const pollResponses = pgTable(
     index('poll_responses_poll_option_idx').on(table.pollId, table.optionIndex),
   ],
 );
+
+export const sessionPresence = pgTable(
+  'session_presence',
+  {
+    sessionId: uuid('session_id')
+      .notNull()
+      .references(() => sessions.id, { onDelete: 'cascade' }),
+    deviceHash: varchar('device_hash', { length: 128 }).notNull(),
+    lastSeenAt: timestamp('last_seen_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex('session_presence_session_device_uidx').on(table.sessionId, table.deviceHash),
+    index('session_presence_session_seen_idx').on(table.sessionId, table.lastSeenAt),
+  ],
+);

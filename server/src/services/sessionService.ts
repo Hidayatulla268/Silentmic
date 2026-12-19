@@ -5,11 +5,12 @@ import {
   pollResponses,
   polls,
   questions,
+  sessionPresence,
   sessions,
   type SessionSettings,
 } from '../db/schema.js';
 import { AppError } from '../middleware/errorHandler.js';
-import { signHostToken } from '../utils/auth.js';
+import { hashDeviceId, signHostToken } from '../utils/auth.js';
 import { generateRoomCode, normalizeRoomCode } from '../utils/roomCode.js';
 import { escapeCsvCell, sanitizeText } from '../utils/sanitize.js';
 
@@ -33,6 +34,33 @@ export function setRoomConnectedCount(roomCode: string, count: number): void {
 
 export function getRoomConnectedCount(roomCode: string): number {
   return roomConnectedCounts.get(roomCode.toUpperCase()) ?? 0;
+}
+
+/**
+ * Tracks active student presence in PostgreSQL so connected-student counts
+ * work accurately across stateless serverless runtimes (e.g. Vercel Functions)
+ * without requiring Redis or sticky WebSockets.
+ */
+export async function recordStudentPresence(roomCode: string, deviceId: string): Promise<void> {
+  if (!deviceId || deviceId.trim().length < 8) return;
+  try {
+    const session = await getSessionByRoomCode(roomCode);
+    if (session.status !== 'active') return;
+    const deviceHash = hashDeviceId(deviceId.trim());
+    await db
+      .insert(sessionPresence)
+      .values({
+        sessionId: session.id,
+        deviceHash,
+        lastSeenAt: new Date(),
+      })
+      .onConflictDoUpdate({
+        target: [sessionPresence.sessionId, sessionPresence.deviceHash],
+        set: { lastSeenAt: new Date() },
+      });
+  } catch {
+    // Non-critical telemetry; never fail student requests if presence upsert fails
+  }
 }
 
 async function createUniqueRoomCode(preferredPrefix?: string): Promise<string> {
@@ -163,6 +191,9 @@ export async function endSession(roomCode: string) {
     .set({ isActive: false, closedAt: new Date() })
     .where(and(eq(polls.sessionId, session.id), eq(polls.isActive, true)));
 
+  // Clear active presence heartbeats for ended session
+  await db.delete(sessionPresence).where(eq(sessionPresence.sessionId, session.id));
+
   return updated;
 }
 
@@ -191,8 +222,22 @@ export async function getSessionMetrics(roomCode: string): Promise<LiveMetrics> 
       ? Math.round(Number(countsRow.avgLatency))
       : null;
 
+  let presenceCount = 0;
+  if (session.status === 'active') {
+    const [presenceRow] = await db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(sessionPresence)
+      .where(
+        and(
+          eq(sessionPresence.sessionId, session.id),
+          sql`${sessionPresence.lastSeenAt} >= now() - interval '20 seconds'`,
+        ),
+      );
+    presenceCount = presenceRow?.count ?? 0;
+  }
+
   return {
-    connectedStudents: getRoomConnectedCount(session.roomCode),
+    connectedStudents: Math.max(getRoomConnectedCount(session.roomCode), presenceCount),
     totalQuestions: total,
     pendingCount: countsRow?.pending ?? 0,
     approvedCount: countsRow?.approved ?? 0,
